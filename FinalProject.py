@@ -140,13 +140,13 @@ model = YOLO("yolo26m.pt")
 # code to train the object detection YOLO model, run from commands into the console.
 # comment out if new model weights aren't needed. # Should automatically output trained weights.
 results = model.train(
-    data="data.yaml",
+    data="Bikes- ped- scooters.v6i.yolo26/data.yaml",
     epochs = 100, # default is 100 epochs, not sure if that's too high since previous epochs was only 10.
     time = 6, # Set that the max training time is six hours
     device="0" # Set to GPU for faster training
     )
     
-
+print("Training COmplete!")
 
 # # Get the image detection model.
 # detectorModel = YOLO("bikes_ped_scooters_yolov8m.pt")

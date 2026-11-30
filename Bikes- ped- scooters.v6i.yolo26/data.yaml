@@ -1,6 +1,7 @@
-train: ../train/images
-val: ../valid/images
-test: ../test/images
+path: Bikes- ped- scooters.v6i.yolo26
+train: train/images
+val: valid/images
+test: test/images
 
 nc: 4
 names: ['Pedestrian', 'Scooter-Rider', 'bikerider', 'wheelchair']
