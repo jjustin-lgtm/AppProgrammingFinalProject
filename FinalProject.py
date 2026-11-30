@@ -141,6 +141,10 @@ PREPROCESS = models.ResNet18_Weights.DEFAULT.transforms() # Creates a standard p
 # Get the image detection model.
 detectorModel = YOLO("objectWeightsBest.pt")
 
+# Get the image classification model
+# NEED TO TRAIN THIS. WAITING ON TRAINING DATA.
+classificationModel = YOLO("")
+
 # Open up the mp4 video. Later can convert this to use a webcam/connected camera for live viewing.
 cap = cv2.VideoCapture("testingvideoaustin.mp4")
 
@@ -173,7 +177,7 @@ while cap.isOpened():
     cv2.namedWindow('Tracking', cv2.WINDOW_NORMAL)
     
     cv2.imshow("Tracking", annotated_frame)
-
+    
     # Now set up the framework to take the crops from results and run it through
     # our image-identification models to determine if it's an electronic or not
     # or if it's a normal bike.
@@ -183,17 +187,36 @@ while cap.isOpened():
     
     # That means the training data would have to be cropped accordingly...
     
+    # If statement if nothing is detected to skip any further
+    # image processing.
+    if len(results) == 0:
+        continue
+    
+    result = results[0]
     
     # For a given id, run an if statement to see if it's either a Scooter-Rider or bikerider
-    
-        # if it is a Scooter-Rider/bike rider, get the crop of said object and
-        # then run it through the ResNet-18 models.
+    # results.boxes.id -> returns the tracking IDs for each detection box if available. 
+    for box in result.boxes:
+        # For each bounding box detected in the frame run the following code
         
-            # Another if statement to check the output ResNet-18 models to see if it's
-            # an e-bike/e-scooter.
+        name = result.names[int(box.cls)] # Get the predicted name of the bounding box
+        # We will then use name for the if statement check.
+        conf = float(box.conf) # get the confindence
+        x1, y1, x2, y2 = box.xyxy[0].tolist() # get the pixel dimensions of the box
+        #print(f"{name:>8} {conf:.2f}  ({x1:.0f}, {y1:.0f}) -> ({x2:.0f}, {y2:.0f})")
+        
+        
+        
+    
+        
+            # if it is a Scooter-Rider/bike rider, get the crop of said object and
+            # then run it through the ResNet-18 models.
             
-                # If it is electric, then run the second ResNet-18 model to determine
-                # whether the object is being ridden/walked.
+                # Another if statement to check the output ResNet-18 models to see if it's
+                # an e-bike/e-scooter.
+                
+                    # If it is electric, then run the second ResNet-18 model to determine
+                    # whether the object is being ridden/walked.
                 
                 
     # Finally with all of these results, return back to each object ID,
