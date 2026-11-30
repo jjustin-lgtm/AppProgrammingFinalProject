@@ -205,10 +205,8 @@ while cap.isOpened():
         x1, y1, x2, y2 = box.xyxy[0].tolist() # get the pixel dimensions of the box
         #print(f"{name:>8} {conf:.2f}  ({x1:.0f}, {y1:.0f}) -> ({x2:.0f}, {y2:.0f})")
         
-        
-        
-    
-        
+        if name == "Scooter-Rider" or name == "bikerider":
+            
             # if it is a Scooter-Rider/bike rider, get the crop of said object and
             # then run it through the ResNet-18 models.
             
