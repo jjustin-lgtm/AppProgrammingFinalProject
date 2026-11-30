@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 4
+names: ['Pedestrian', 'Scooter-Rider', 'bikerider', 'wheelchair']
+
+roboflow:
+  workspace: engs-89
+  project: bikes-ped-scooters
+  version: 6
+  license: MIT
+  url: https://universe.roboflow.com/engs-89/bikes-ped-scooters/dataset/6
