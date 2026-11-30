@@ -164,7 +164,7 @@ while cap.isOpened():
     # Might have to switch to a different tracker if testing with ByteTracker doesn't work.
     # persist=True allows for continuous tracking across video frames.
     results = detectorModel.track(frame, persist=True, tracker="bytetrack.yaml")
-    
+
     # TEMPORARY TESTING/PROTOTYPING
     # Use this code simply to see if the tracking is good, once that's sorted
     # go back to cv2.rectangle so we can add in labels for the other model.
@@ -173,6 +173,33 @@ while cap.isOpened():
     cv2.namedWindow('Tracking', cv2.WINDOW_NORMAL)
     
     cv2.imshow("Tracking", annotated_frame)
+
+    # Now set up the framework to take the crops from results and run it through
+    # our image-identification models to determine if it's an electronic or not
+    # or if it's a normal bike.
+    # YOLO has image classification as well, it might be easiest to go straight through
+    # YOLO and not touch PyTorch at all to not have to worry about interfacing the two.
+    # Just have to look into training YOLO models with custom image datasets without TXT labels.
+    
+    # That means the training data would have to be cropped accordingly...
+    
+    
+    # For a given id, run an if statement to see if it's either a Scooter-Rider or bikerider
+    
+        # if it is a Scooter-Rider/bike rider, get the crop of said object and
+        # then run it through the ResNet-18 models.
+        
+            # Another if statement to check the output ResNet-18 models to see if it's
+            # an e-bike/e-scooter.
+            
+                # If it is electric, then run the second ResNet-18 model to determine
+                # whether the object is being ridden/walked.
+                
+                
+    # Finally with all of these results, return back to each object ID,
+    # either see if I can add onto the results from .track() to include the
+    # identification labels from the two ResNet-18 predictions.
+
 
     # use the results from the model.track() to draw the bounding boxes
     # on each  frame. # NEED TO COMEBACK TO MAKE SURE BOUNDING BOXES ARE ACCURATE
