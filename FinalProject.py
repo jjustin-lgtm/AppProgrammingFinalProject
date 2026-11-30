@@ -7,7 +7,8 @@ between e-scooters and e-bikes and whether someone is actively riding them or wa
 
 
 """
-
+#CONSOLE COMMANDS NEEDED TO ENTER
+# %run TorchVisionLTDemo.py train dataset --epochs 10
 
 # Import required packages
 import argparse
@@ -47,6 +48,88 @@ import cv2 # import to run  video I/O and test on mp4 files.
 # and determine whether it's a Pedestrian, BikeRider, or Scooter-Rider.
 # Using the YOLOv8m pre-trained model to do so: https://universe.roboflow.com/engs-89/bikes-ped-scooters
 
+# Since were determining if it's an ebike and also if it's being ridden/walked
+# going to need two different test folders/ ResNet-18 models.
+# First one determines if it's a pedestrian, ebike/scooter, or normal bike/scooter
+# Second one determines if it's being walked/ridden if it is an ebike/scooter
+CLASSES1 = ["ebike", "escooter","normalbike", "normalscooter", "pedestrian"] # Classes for identification model
+CLASSES2 = ["ridden", "walked"] # Classes for binary model
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+PREPROCESS = models.ResNet18_Weights.DEFAULT.transforms() # Creates a standard preprocessing pipeline
+# to help provide consistent images when training the model.
+
+
+# THE FOLLOWING FUNCTION  IS USED TO TRAIN THE ResNet-18 Model
+def train(folder, epochs):
+    """Fine-tune ResNet-18 and save its best-performing weights."""
+    
+    # Image augmentation, to edit each image so that they're consistant
+    # and can be properly used to train the model.
+    augment = transforms.Compose([
+        # By adding these two random transforms, we prevent the model from being "overtuned" to 
+        # very specific cases of vehicle orientation and direction.
+        transforms.RandomResizedCrop(224), 
+        transforms.RandomHorizontalFlip(),
+        # Next convert the image to the single layer PyToch tensor.
+        transforms.ToTensor(),
+        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    ])
+    
+    # Load the training and evaluation data into the program
+    train_data = datasets.ImageFolder(f"{folder}/train", transform=augment)
+    val_data = datasets.ImageFolder(f"{folder}/val", trans-form=PREPROCESS)
+    
+    if train_data.classes != CLASSES or val_data.classes != CLASSES:
+        raise ValueError(f"Both train/ and val/ must contain: {CLASSES}")
+
+    print(f"Training on {len(train_data)} images; validating on {len(val_data)} images", flush=True)
+    train_loader = DataLoader(train_data, batch_size=16, shuffle=True)
+    val_loader = DataLoader(val_data, batch_size=16)
+    
+    # Initalize the neural network
+    model = make_classifier(pretrained=True)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=0.0001)
+    loss_fn = nn.CrossEntropyLoss() # Loss function is used to measure the "reward/punishment" the nn gets if it incorrectly guesses a test.
+    
+    best_accuracy = -1
+
+    # This is the actual training loop repeated for the number of epochs set.
+    # Works in 4 steps:
+    # Foward Pass, Calculate Loss, Backpropagation, and Optimizer step
+    for epoch in range(epochs):
+        model.train()
+        total_loss = 0
+        for images, labels in train_loader:
+            images, labels = images.to(DEVICE), labels.to(DEVICE)
+            optimizer.zero_grad()
+            loss = loss_fn(model(images), labels)
+            loss.backward()  # Update weights based on the prediction error.
+            optimizer.step()
+            total_loss += loss.item() * len(labels)
+
+    # Then finally, evalulate the trained model using the validation dataset
+        model.eval()
+        correct = 0
+        with torch.inference_mode():
+            for images, labels in val_loader:
+                predictions = model(images.to(DEVICE)).argmax(dim=1)
+                correct += (predictions == labels.to(DEVICE)).sum().item()
+
+        accuracy = correct / len(val_data)
+        
+        # Print results of the training, and then save the trained model.
+        print(f"Epoch {epoch + 1}/{epochs} | "
+              f"loss: {total_loss / len(train_data):.3f} | "
+              f"validation accuracy: {accuracy:.1%}", flush=True)
+        if accuracy > best_accuracy:
+            best_accuracy = accuracy
+            torch.save(model.state_dict(), "vehicle_model.pth")
+
+    print("Best model saved as vehicle_model.pth")
+
+
+
+
 # Get the image detection model.
 detectorModel = YOLO("bikes_ped_scooters_yolov8m.pt")
 
@@ -68,19 +151,29 @@ while cap.isOpened():
     # Since frame returns as a numpy.ndarray, we can send it directly into the detectorModel.track()
     # ultralytics YOLO.track() both predicts the object label and tracks the object and assigns each
     # a unique ID for frame by frame tracking.
-    results = detectorModel.track(frame, persist=True, tracker="")
+    # Use ByteTracker as right now the plan is to have a stationary camera so we won't need
+    # camera motion compensation. https://github.com/FoundationVision/ByteTrack
+    # Might have to switch to a different tracker if testing with ByteTracker doesn't work.
+    # persist=True allows for continuous tracking across video frames.
+    results = detectorModel.track(frame, persist=True, tracker="bytetrack.yaml")
+    
+    # TEMPORARY TESTING/PROTOTYPING
+    # Use this code simply to see if the tracking is good, once that's sorted
+    # go back to cv2.rectangle so we can add in labels for the other model.
+    annotated_frame = results[0].plot()
+    cv2.imshow("Tracking", annotated_frame)
     
     # use the results from the model.predict() to draw the bounding boxes
     # on each  frame. # NEED TO COMEBACK TO MAKE SURE BOUNDING BOXES ARE ACCURATE
-    for box in results[0].boxes:
-        x1, y1, x2, y2 = box.xyxy[0].int()
-        cls_name = results[0].names[int(box.cls)]
-        conf = float(box.conf[0])
+    # for box in results[0].boxes:
+    #     x1, y1, x2, y2 = box.xyxy[0].int()
+    #     cls_name = results[0].names[int(box.cls)]
+    #     conf = float(box.conf[0])
 
-        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-        label = f"{cls_name} {conf:.2f}"
-        cv2.putText(frame, label, (x1, y1 - 10),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+    #     cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+    #     label = f"{cls_name} {conf:.2f}"
+    #     cv2.putText(frame, label, (x1, y1 - 10),
+    #                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
     
     
     cv2.imshow("Tracking", frame)
@@ -91,10 +184,6 @@ while cap.isOpened():
     # whether it's an e-bike/scooter or normal bike/scooter and whether
     # its being walked/ridden.
 
-    
-    # Since we're 
-    #CLASSES1 = ["hatchback","other","pickup", "sedan", "suv"]
-
 
     # Allow the user to quit using q
     if cv2.waitKey(1) & 0xFF == ord('q'):
@@ -102,3 +191,9 @@ while cap.isOpened():
 
 cap.release()
 cv2.destroyAllWindows()
+
+
+
+
+
+
