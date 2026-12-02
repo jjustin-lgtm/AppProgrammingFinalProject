@@ -260,13 +260,21 @@ while cap.isOpened():
             annotated_frame,
             (x1,y1),
             (x2,y2),
-            color = 255, # Currently blue for all boxes, maybe add it later so that color of the box changes based of predicted labels.
+            color = (255,0,0), # Currently blue for all boxes, maybe add it later so that color of the box changes based of predicted labels.
             # So if someones riding an ebike it's red
             thickness = 2
             )
-    
-    
-    
+        
+        # Now add the label onto the annotated frame for each crop.
+        cv2.putText(
+            annotated_frame,
+            objectLabel,
+            (x1,y1),
+            fontFace = cv2.FONT_HERSHEY_PLAIN,
+            fontScale = 1,
+            color = (0,0,255), #Red font
+            thickness = 2
+            )
 
     # Move the cv2 opening window after all of the models are run.
     cv2.namedWindow('Tracking', cv2.WINDOW_NORMAL)
