@@ -145,6 +145,9 @@ detectorModel = YOLO("objectWeightsBest.pt")
 # NEED TO TRAIN THIS. WAITING ON TRAINING DATA.
 vehicleTypeClassificationModel = YOLO("")
 
+activityTypeClassificationModel = YOLO("")
+
+
 # Open up the mp4 video. Later can convert this to use a webcam/connected camera for live viewing.
 cap = cv2.VideoCapture("testingvideoaustin.mp4")
 
@@ -174,9 +177,6 @@ while cap.isOpened():
     # go back to cv2.rectangle so we can add in labels for the other model.
     annotated_frame = frame.copy()
     
-    cv2.namedWindow('Tracking', cv2.WINDOW_NORMAL)
-    
-    cv2.imshow("Tracking", annotated_frame)
     
     # Now set up the framework to take the crops from results and run it through
     # our image-identification models to determine if it's an electronic or not
@@ -199,11 +199,21 @@ while cap.isOpened():
     for box in result.boxes:
         # For each bounding box detected in the frame run the following code
         
-        name = result.names[int(box.cls)] # Get the predicted name of the bounding box
+            
+
+        
+        name = result.names[int(box.cls)] # Get the predicted name of the crop
         # We will then use name for the if statement check.
         conf = float(box.conf) # get the confindence
-        x1, y1, x2, y2 = box.xyxy[0].tolist() # get the pixel dimensions of the box
-        #print(f"{name:>8} {conf:.2f}  ({x1:.0f}, {y1:.0f}) -> ({x2:.0f}, {y2:.0f})")
+        x1, y1, x2, y2 = box.xyxy[0].tolist() # get the pixel dimensions of the crop
+        
+        track_id = int(box.id.item())
+        
+        # Create a custom label sting that we can add onto for each model that's run on a box.
+        # Then, at the end, use cv2 to annotate that label onto each bounding box.
+        objectLabel = f"ID:{track_id} | {name} {conf:.2f}"
+
+        
         
         if name == "Scooter-Rider" or name == "bikerider":
             # if it is a Scooter-Rider/bike rider, get the crop of said object and
@@ -220,34 +230,48 @@ while cap.isOpened():
             # Also get the confidence of this prediction so we can include it in the annotated frame.
             vehicle_conf = float(vehicle_result.probs.top1conf)
             
+            # Add vehicle name and confidence onto the label as a new line
+            objectLabel += f"\n {vehicle_name} , {vehicle_conf:.2f}"
+            
                 # Another if statement to check the output ResNet-18 models to see if it's
                 # an e-bike/e-scooter.
                 
                     # If it is electric, then run the second ResNet-18 model to determine
                     # whether the object is being ridden/walked.
+            if vehicle_name == "ebike" or vehicle_name == "escooter":
                 
+                activity_result = activityTypeClassificationModel.predict(crop, verbose=False)[0]
+                activity_name = activity_result.names[activity_result.probs.top1]
+                activity_conf = float(activity_result.probs.top1conf)
+                
+                objectLabel += f"\n {activity_name} , {activity_conf:.2f}"
+        
+        
                 
     # Finally with all of these results, return back to each object ID,
     # either see if I can add onto the results from .track() to include the
     # identification labels from the two ResNet-18 predictions.
 
 
-    # use the results from the model.track() to draw the bounding boxes
-    # on each  frame. # NEED TO COMEBACK TO MAKE SURE BOUNDING BOXES ARE ACCURATE
-    # for box in results[0].boxes:
-    #     x1, y1, x2, y2 = box.xyxy[0].int()
-    #     cls_name = results[0].names[int(box.cls)]
-    #     conf = float(box.conf[0])
-
-    #     cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-    #     label = f"{cls_name} {conf:.2f}"
-    #     cv2.putText(frame, label, (x1, y1 - 10),
-    #                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+        # Now draw the bounding box and add the label for each identified object.
+        # feed in the frame as a numpy array and then
+        # feed in x1 x2 and y1 y2 as the top left/bottom right of the rectangle.
+        cv2.rectangle(
+            annotated_frame,
+            (x1,y1),
+            (x2,y2),
+            color = 255, # Currently blue for all boxes, maybe add it later so that color of the box changes based of predicted labels.
+            # So if someones riding an ebike it's red
+            thickness = 2
+            )
     
-    # Then, send those crops to the trained ResNet-18 to get 
-    # whether it's an e-bike/scooter or normal bike/scooter and whether
-    # its being walked/ridden.
+    
+    
 
+    # Move the cv2 opening window after all of the models are run.
+    cv2.namedWindow('Tracking', cv2.WINDOW_NORMAL)
+    
+    cv2.imshow("Tracking", annotated_frame)
 
     # Allow the user to quit using q
     if cv2.waitKey(1) & 0xFF == ord('q'):
