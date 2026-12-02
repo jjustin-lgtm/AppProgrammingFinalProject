@@ -143,7 +143,7 @@ detectorModel = YOLO("objectWeightsBest.pt")
 
 # Get the image classification model
 # NEED TO TRAIN THIS. WAITING ON TRAINING DATA.
-vehicleTypeClassificationModel = YOLO("")
+vehicleTypeClassificationModel = YOLO("vehicletype-3_best")
 
 activityTypeClassificationModel = YOLO("")
 
