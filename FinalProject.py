@@ -143,7 +143,7 @@ detectorModel = YOLO("objectWeightsBest.pt")
 
 # Get the image classification model
 # NEED TO TRAIN THIS. WAITING ON TRAINING DATA.
-classificationModel = YOLO("")
+vehicleTypeClassificationModel = YOLO("")
 
 # Open up the mp4 video. Later can convert this to use a webcam/connected camera for live viewing.
 cap = cv2.VideoCapture("testingvideoaustin.mp4")
@@ -172,7 +172,7 @@ while cap.isOpened():
     # TEMPORARY TESTING/PROTOTYPING
     # Use this code simply to see if the tracking is good, once that's sorted
     # go back to cv2.rectangle so we can add in labels for the other model.
-    annotated_frame = results[0].plot()
+    annotated_frame = frame.copy()
     
     cv2.namedWindow('Tracking', cv2.WINDOW_NORMAL)
     
@@ -206,9 +206,19 @@ while cap.isOpened():
         #print(f"{name:>8} {conf:.2f}  ({x1:.0f}, {y1:.0f}) -> ({x2:.0f}, {y2:.0f})")
         
         if name == "Scooter-Rider" or name == "bikerider":
-            
             # if it is a Scooter-Rider/bike rider, get the crop of said object and
             # then run it through the ResNet-18 models.
+            crop = frame[y1:y2, x1:x2]
+            
+            # Predict whether the vehicle is electric or not. Get the results from this prediction
+            vehicle_result = vehicleTypeClassificationModel.predict(crop)[0]
+            
+            
+            # Get the label that the model gives the highest probability of the
+            # crop being, use this to run the next if statement.
+            vehicle_name = vehicle_result.names[vehicle_result.probs.top1]
+            # Also get the confidence of this prediction so we can include it in the annotated frame.
+            vehicle_conf = float(vehicle_result.probs.top1conf)
             
                 # Another if statement to check the output ResNet-18 models to see if it's
                 # an e-bike/e-scooter.

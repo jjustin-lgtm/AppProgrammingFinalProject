@@ -17,16 +17,49 @@ os.environ['KMP_DUPLICATE_LIB_OK']='True'
 from ultralytics import YOLO
 
 if __name__ == '__main__':
-    # Train our model off the pre-existing yolo26m weights.
-    model = YOLO("yolo26m.pt")
-    
-    # code to train the object detection YOLO model, run from commands into the console.
-    # comment out if new model weights aren't needed. # Should automatically output trained weights.
-    results = model.train(
-        data="Bikes- ped- scooters.v6i.yolo26/data.yaml",
-        epochs = 100, # default is 100 epochs, not sure if that's too high since previous epochs was only 10.
-        time = 6, # Set that the max training time is six hours
-        device="0" # Set to GPU for faster training
-        )
+    # # Train our model off the pre-existing yolo26m weights.
+    # model = YOLO("last.pt")
         
+    # # code to train the object detection YOLO model, run from commands into the console.
+    # # comment out if new model ts aren't needed. # Should automatically output trained weights.
+    # results = model.train(
+    #     data="Bikes- ped- scooters.v6i.yolo26/data.yaml",
+    #     epochs = 100, # default is 100 epochs, not sure if that's too high since previous epochs was only 10.
+    #     patience = 50,
+    #     save = True,
+    #     resume = True,
+        
+    #     device="0" # Set to GPU for faster training
+    #     )
+    
+    
+    
+    
+    # The following code is used to train the two classify models
+        # Model 1: vehicle type (ebike / escooter / bike / scooter)
+    model1 = YOLO("yolo26n-cls.pt")
+    model1.train(
+        data="speedway_vehicle_types_v3",
+        epochs=10,
+        imgsz=640,
+        batch=8,
+        name="vehicletype",
+        workers=0,
+        time = 4
+    )
+    
+    # Model 2: predict whether the user is walking or riding their vehicle.
+    # Not sure, but if this accuracy of this model ends up being low we 
+    # might have to train two different activity_type models, one for ebikes and one for escooters.
+    # I imagine that having people walking both ebikes and escooters may cause a lot of issues
+    # with training the model.
+    # model2 = YOLO("yolo26n-cls.pt")
+    # model2.train(
+    #     data="datasets/walk_ride",
+    #     epochs=10,
+    #     imgsz=640,
+    #     name="activitytype",
+    #     time = 4
+    # )
+            
     print("Training COmplete!")
