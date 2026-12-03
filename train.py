@@ -35,31 +35,33 @@ if __name__ == '__main__':
     
     
     
-    # The following code is used to train the two classify models
-        # Model 1: vehicle type (ebike / escooter / bike / scooter)
-    model1 = YOLO("yolo26n-cls.pt")
-    model1.train(
-        data="speedway_vehicle_types_v3",
-        epochs=10,
-        imgsz=640,
-        batch=8,
-        name="vehicletype",
-        workers=0,
-        time = 4
-    )
+    # # The following code is used to train the two classify models
+    #     # Model 1: vehicle type (ebike / escooter / bike / scooter)
+    # model1 = YOLO("yolo26n-cls.pt")
+    # model1.train(
+    #     data="speedway_vehicle_types_v3",
+    #     epochs=10,
+    #     imgsz=640,
+    #     batch=8,
+    #     name="vehicletype",
+    #     workers=0,
+    #     time = 4
+    # )
     
     # Model 2: predict whether the user is walking or riding their vehicle.
     # Not sure, but if this accuracy of this model ends up being low we 
     # might have to train two different activity_type models, one for ebikes and one for escooters.
     # I imagine that having people walking both ebikes and escooters may cause a lot of issues
     # with training the model.
-    # model2 = YOLO("yolo26n-cls.pt")
-    # model2.train(
-    #     data="datasets/walk_ride",
-    #     epochs=10,
-    #     imgsz=640,
-    #     name="activitytype",
-    #     time = 4
-    # )
+    model2 = YOLO("yolo26n-cls.pt")
+    model2.train(
+        data="speedway_riding_vs_walking_v4",
+        epochs=10,
+        imgsz=640,
+        batch = 16,
+        workers = 0,
+        name="activitytype",
+        time = 4
+    )
             
     print("Training COmplete!")

@@ -143,14 +143,13 @@ detectorModel = YOLO("objectWeightsBest.pt")
 
 # Get the image classification model
 # NEED TO TRAIN THIS. WAITING ON TRAINING DATA.
-vehicleTypeClassificationModel = YOLO("vehicletype-3_best")
-
-activityTypeClassificationModel = YOLO("")
+vehicleTypeClassificationModel = YOLO("vehicletype-3_best.pt")
+activityTypeClassificationModel = YOLO("activityTypeBest-2.pt")
 
 
 # Open up the mp4 video. Later can convert this to use a webcam/connected camera for live viewing.
-cap = cv2.VideoCapture("testingvideoaustin.mp4")
-
+#cap = cv2.VideoCapture("IMG_8422.mov") # Video 1, Riding scooter
+cap = cv2.VideoCapture("IMG_8423.MOV") # Video 2, Walking scooter
 # Have a while loop that will run the image processing functions inside as long as the mp4 is running
 while cap.isOpened():
 
@@ -206,8 +205,15 @@ while cap.isOpened():
         # We will then use name for the if statement check.
         conf = float(box.conf) # get the confindence
         x1, y1, x2, y2 = box.xyxy[0].tolist() # get the pixel dimensions of the crop
+        x1 = int(x1)
+        y1 = int(y1)
+        x2 = int(x2)
+        y2 = int(y2)
         
-        track_id = int(box.id.item())
+        if box.id is not None:
+            track_id = int(box.id.item())
+        else:
+            track_id = None
         
         # Create a custom label sting that we can add onto for each model that's run on a box.
         # Then, at the end, use cv2 to annotate that label onto each bounding box.
